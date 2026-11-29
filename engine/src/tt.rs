@@ -188,21 +188,6 @@ pub struct TT {
     age: u8,
 }
 
-impl TT {
-    fn len(self) -> usize {
-        self.table.len()
-    }
-
-    fn with_len(len: usize) -> Self {
-        let mut tt: Self = Self {
-            table: Vec::new(),
-            age: 0,
-        };
-        tt.table.resize_with(len, AtomicField::default);
-        tt
-    }
-}
-
 // Default to 16 MiB size
 impl Default for TT {
     fn default() -> Self {
@@ -218,6 +203,19 @@ impl Default for TT {
 
 impl TT {
     pub const DEFAULT_SIZE: usize = 16;
+
+    fn len(self) -> usize {
+        self.table.len()
+    }
+
+    fn with_len(len: usize) -> Self {
+        Self {
+            table: std::iter::repeat_with(AtomicField::default)
+                .take(len)
+                .collect(),
+            age: 0,
+        }
+    }
 
     /// Get a key that wraps around the table size, avoiding using Modulo.
     /// https://lemire.me/blog/2016/06/27/a-fast-alternative-to-the-modulo-reduction/
