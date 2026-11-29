@@ -1,8 +1,18 @@
 /// Benchmark required by OpenBench, searching a set of positions at fixed depth.
 /// Test positions from Ethereal
-use std::time::Instant;
+use std::{
+    sync::{atomic::AtomicBool, Arc},
+    time::Instant,
+};
 
-use crate::{position::Position, syzygy::probe::TB, thread::Thread, tt::TT};
+use crate::{
+    clock::TimeControl,
+    position::{GameResult, Position},
+    syzygy::probe::TB,
+    thread::{Thread, ThreadPool},
+    tt::TT,
+};
+use chess::moves::Move;
 
 const TEST_POSITIONS: [&str; 50] = [
     "fen r3k2r/2pb1ppp/2pp1q2/p7/1nP1B3/1P2P3/P2N1PPP/R2QK2R w KQkq a6 0 14",
@@ -75,4 +85,27 @@ pub fn run_benchmark(depth: usize) {
 
     let nps = nodes * 1000000 / time;
     println!("{nodes} nodes {nps} nps");
+}
+
+pub fn run_selfplay(hash_mb: usize, moves: usize, nodes: u64) {
+    let mut tt: TT = TT::default();
+    tt.resize(hash_mb);
+    let mut thread_pool: ThreadPool = ThreadPool::new(Arc::new(AtomicBool::new(false)));
+    let mut position: Position = Position::default();
+    for _ in 0..moves {
+        if position.check_result(TB::default()) != GameResult::Ongoing {
+            position = Position::default();
+        }
+        tt.increment_age();
+        let best_move: Move = sweep::release(|| {
+            thread_pool.deploy_search(
+                &mut position,
+                &tt,
+                TB::default(),
+                TimeControl::FixedNodes(nodes),
+            )
+        });
+        println!("bestmove {best_move}");
+        position.push_move(best_move);
+    }
 }
