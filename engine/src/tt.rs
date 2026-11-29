@@ -5,6 +5,7 @@ use std::{
 
 use crate::search_params::*;
 use chess::{moves::Move, zobrist::ZHash};
+use sweep::Reinit;
 
 /// TTFlag: determines the type of eval stored in the field
 #[repr(u8)]
@@ -180,9 +181,26 @@ impl AtomicField {
 }
 
 /// Main transposition table with 16B atomic entries
+#[derive(Reinit)]
+#[reinit(swept = usize, sweep = TT::len, reinitialize = TT::with_len)]
 pub struct TT {
     table: Vec<AtomicField>,
     age: u8,
+}
+
+impl TT {
+    fn len(self) -> usize {
+        self.table.len()
+    }
+
+    fn with_len(len: usize) -> Self {
+        let mut tt: Self = Self {
+            table: Vec::new(),
+            age: 0,
+        };
+        tt.table.resize_with(len, AtomicField::default);
+        tt
+    }
 }
 
 // Default to 16 MiB size

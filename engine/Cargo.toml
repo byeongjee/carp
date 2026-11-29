@@ -15,6 +15,7 @@ doctest = false
 
 [dependencies]
 chess = { path = "../chess" }
+sweep = { path = "../../../sweep" }
 
 [features]
 datagen = []
