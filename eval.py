@@ -20,4 +20,5 @@ BENCHMARK = Benchmark(
     inputs={},
     parameters={"hash_mb": 4096, "moves": 50, "nodes": 1_000_000},
     args=args,
+    trigger_at_s=10.0,
 )
